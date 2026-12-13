@@ -3,6 +3,8 @@
 //
 // Environment, for the screenshot tooling and for testing on the device:
 //   USB_QUARANTINE_THEME   light | dark (overrides the saved setting)
+//   USB_QUARANTINE_HOLD    no: do not hold a new keyboard's keys by itself
+//   USB_QUARANTINE_CAM     a file of 160x120 raw RGB: the camera answers with it
 //   USB_QUARANTINE_PAGE    port | attached | limits
 //   USB_QUARANTINE_DEMO    1..n: start in that demo scene
 //   USB_QUARANTINE_SYSFS   read USB devices from this folder instead of
@@ -19,6 +21,7 @@
 #include "asset_manager.h"
 #include "linux_input.h"
 #include "logger.h"
+#include "camera.h"
 #include "panel.h"
 #include "screenshot_service.h"
 #include "theme.h"
@@ -64,23 +67,31 @@ std::filesystem::path config_path() {
     return root / "usb-quarantine" / "settings";
 }
 
-// One setting: theme=light|dark. Light is the default.
-bool load_dark() {
+// Two settings: theme=light|dark, and hold=yes|no, which says whether a
+// device that can type has its keys held the moment it is plugged in.
+std::string setting(const std::string& key, const std::string& fallback) {
     const auto p = config_path();
     if (p.empty()) {
-        return false;
+        return fallback;
     }
     std::ifstream in(p);
     std::string line;
     while (std::getline(in, line)) {
-        if (line == "theme=dark") {
-            return true;
+        if (line.compare(0, key.size() + 1, key + "=") == 0) {
+            return line.substr(key.size() + 1);
         }
     }
-    return false;
+    return fallback;
 }
 
-void save_dark(bool dark) {
+// What the two settings are right now, so writing one keeps the other.
+bool g_dark_now = false;
+bool g_hold_now = true;
+
+bool load_dark() { return setting("theme", "light") == "dark"; }
+bool load_hold() { return setting("hold", "yes") != "no"; }
+
+void save_settings(bool dark, bool hold) {
     const auto p = config_path();
     if (p.empty()) {
         return;
@@ -89,6 +100,7 @@ void save_dark(bool dark) {
     std::filesystem::create_directories(p.parent_path(), ec);
     std::ofstream out(p, std::ios::trunc);
     out << "theme=" << (dark ? "dark" : "light") << "\n";
+    out << "hold=" << (hold ? "yes" : "no") << "\n";
 }
 
 std::vector<ReplayKey> parse_keys(const char* spec) {
@@ -175,7 +187,8 @@ void dark_observer(lv_observer_t* observer, lv_subject_t* subject) {
     const int now = lv_subject_get_int(subject);
     if (last && *last != now) {
         *last = now;
-        save_dark(now != 0);
+        g_dark_now = now != 0;
+        save_settings(g_dark_now, g_hold_now);
     }
 }
 
@@ -205,8 +218,33 @@ int Application::run() {
 
     ui::Options opts;
     opts.dark = load_dark();
+    opts.auto_hold = load_hold();
+    g_hold_now = opts.auto_hold;
+    opts.on_hold_changed = [](bool on) {
+        g_hold_now = on;
+        save_settings(g_dark_now, g_hold_now);
+    };
+    if (const char* h = std::getenv("USB_QUARANTINE_HOLD")) {
+        opts.auto_hold = std::string(h) != "no";
+    }
     if (const char* t = std::getenv("USB_QUARANTINE_THEME")) {
         opts.dark = std::string(t) == "dark";
+    }
+    g_dark_now = opts.dark;
+    // A machine with no camera can still be shown the screen that reads one.
+    if (const char* path = std::getenv("USB_QUARANTINE_CAM")) {
+        std::ifstream in(path, std::ios::binary);
+        core::cam::Frame f;
+        f.width = core::cam::kWidth;
+        f.height = core::cam::kHeight;
+        f.rgb.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+        if (f.ok()) {
+            core::cam::set_test_frame(f);
+            LOG_INFO("camera: answering with {}", path);
+        } else {
+            LOG_WARN("camera: {} is not {} bytes of raw RGB", path,
+                     core::cam::kWidth * core::cam::kHeight * 3);
+        }
     }
     if (const char* r = std::getenv("USB_QUARANTINE_SYSFS"); r && r[0] == '/') {
         opts.sysfs_root = r;

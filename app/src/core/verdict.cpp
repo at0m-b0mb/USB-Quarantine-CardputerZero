@@ -249,6 +249,45 @@ Verdict judge(const Subject& s, Looks looks) {
                 ". Broken descriptions are also how drivers get attacked.");
     }
 
+    // --- what it did when it was given somewhere safe to type
+    if (s.watched && s.typing && s.typing->keys > 0) {
+        const hid::Typing& ty = *s.typing;
+        const std::string count = std::to_string(ty.keys) + (ty.keys == 1 ? " key" : " keys");
+        std::string how = count + " in " + std::to_string((ty.duration_ms() + 500) / 1000) + " seconds";
+        if (ty.duration_ms() < 1000) {
+            how = count + " in under a second";
+        }
+        add(v, Weight::Severe, "It typed by itself",
+            "Nobody touched it. It typed " + how + ", with nothing to type into but this box." +
+                (s.watch_held ? " The keys reached nothing else on this Cardputer." : ""));
+        if (ty.machine_regular) {
+            char gap[16];
+            std::snprintf(gap, sizeof(gap), "%d", ty.median_gap_ms);
+            add(v, Weight::Hard, "It types like a machine",
+                std::string("Its keys landed ") + gap +
+                    " milliseconds apart, evenly. A hand is slower than that, and never that regular.");
+        }
+        const std::string aims = hid::aims_sentence(s.intents);
+        if (!aims.empty()) {
+            add(v, Weight::Severe, "What it was trying to do", "At a computer it would " + aims + ".");
+        }
+        // The heaviest few only: the step list says the rest, in order, and a
+        // screen of twenty findings is a screen nobody reads.
+        int shown = 0;
+        for (const hid::Intent& i : s.intents) {
+            if (i.weight < 2 || shown >= 3) {
+                continue;
+            }
+            ++shown;
+            add(v, Weight::Hard, i.chip,
+                i.sentence + (i.quote.empty() ? "" : "  It typed: " + clean_text(i.quote, 72)));
+        }
+    } else if (s.watched) {
+        add(v, Weight::Note, "It typed nothing",
+            "It was given a keyboard to type into for " + std::to_string(s.watch_seconds) +
+                " seconds and used none of it. A stick that waits, or needs the right computer, would look the same.");
+    }
+
     // --- what this machine has already done with it
     if (!s.drivers.empty() && (types || input)) {
         add(v, Weight::Note, "It is live on this Cardputer",
@@ -264,6 +303,12 @@ Verdict judge(const Subject& s, Looks looks) {
         hard += f.weight == Weight::Hard;
         soft += f.weight == Weight::Soft;
     }
+    // A device that actually typed leads with that, whatever else was found.
+    std::stable_sort(v.findings.begin(), v.findings.end(), [](const Finding& a, const Finding& b) {
+        const auto rank = [](const Finding& f) { return f.title == "It typed by itself" ? 1 : 0; };
+        return rank(a) > rank(b);
+    });
+
     // "You said a flash drive. It is a keyboard and a drive." is only worth
     // saying when a part has no business in something that looks like that.
     bool mismatch = false;
@@ -288,11 +333,24 @@ Verdict judge(const Subject& s, Looks looks) {
                          : "It says it is " + v.is + ", which is what it looks like.";
     }
 
+    // Nothing a device says about itself outranks what it was seen doing.
+    if (s.watched && s.typing && s.typing->keys > 0) {
+        const std::string aims = hid::aims_sentence(s.intents);
+        v.sentence = "Nobody touched it. It typed " + std::to_string(s.typing->keys) + " keys" +
+                     (s.typing->machine_regular ? " at a speed no hand reaches" : "") + ", and at a computer it would " +
+                     (aims.empty() ? "have sent them to whatever was in front" : aims) + ".";
+    }
+
     v.ceilings.push_back("This reads what the device says about itself. A device can lie, and can change after it is trusted.");
     if (drive) {
         v.ceilings.push_back("No file on it was opened or checked.");
     }
-    v.ceilings.push_back("A part that stays asleep until later shows nothing now.");
+    if (s.watched && s.typing && s.typing->keys > 0) {
+        v.ceilings.push_back("What it typed is what it would have typed at a computer. What that computer would "
+                             "have done with it is not known here.");
+    } else {
+        v.ceilings.push_back("A part that stays asleep until later shows nothing now.");
+    }
     return v;
 }
 

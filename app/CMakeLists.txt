@@ -7,7 +7,7 @@
 
 cmake_minimum_required(VERSION 3.25)
 
-project(usb_quarantine VERSION 0.1.0 LANGUAGES C CXX)
+project(usb_quarantine VERSION 0.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -104,6 +104,11 @@ add_library(usb_quarantine_core STATIC
     src/core/verdict.cpp
     src/core/usb_scan.cpp
     src/core/demo.cpp
+    src/core/keystrokes.cpp
+    src/core/intents.cpp
+    src/core/hid_watch.cpp
+    src/core/camera.cpp
+    src/core/look.cpp
 )
 target_include_directories(usb_quarantine_core PUBLIC src/core)
 target_compile_options(usb_quarantine_core PRIVATE -Wall -Wextra -Wpedantic)
@@ -135,7 +140,7 @@ target_link_libraries(usb_quarantine PRIVATE lvgl usb_quarantine_core usb_quaran
 # ---------------------------------------------------------------- tests
 if(USB_QUARANTINE_TESTS)
     enable_testing()
-    foreach(t desc verdict scan keymap contrast)
+    foreach(t desc verdict scan typing look keymap contrast)
         add_executable(test_${t} tests/test_${t}.cpp)
         target_include_directories(test_${t} PRIVATE src/core src/platform src/ui tests)
         target_link_libraries(test_${t} PRIVATE usb_quarantine_core)

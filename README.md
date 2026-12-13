@@ -12,21 +12,32 @@ It is a **reading, not a clearance**. It reads the description a device gives
 of itself, and a device can lie in it. No grade means a device is harmless,
 and no screen in the app says so.
 
-Status: **0.1.0, first build.** It runs in the desktop simulator and passes
-its tests there and in an arm64 Debian container, and its reader has been run
-as an ordinary user against a real Linux kernel's USB tree (a virtual
-machine's own keyboard). It has **not yet been run on a Cardputer Zero or on a
-real USB stick**; see [What is not verified](#what-is-not-verified).
+Status: **0.2.0.** 0.1 read what a device said about itself. 0.2 watches what
+it *does*: a device that can type has its keys taken exclusively the moment it
+is plugged in, so what it types lands in a box here and reaches nothing else,
+and the app reads the payload back as the steps it took. It can also look at
+the thing through the camera and say what it appears to be, once it has been
+shown your own gear. It runs in the desktop simulator and passes its tests
+there and in an arm64 Debian container; **0.2 has not yet been run on a
+Cardputer Zero**, see [What is not verified](#what-is-not-verified).
 
 ## What it does
 
 1. **Watches the port.** Whatever was attached when the app started (the
    Cardputer's own hub and network chip) is the baseline. Anything that
    appears later is the thing you plugged in.
-2. **Asks what it looks like**: a flash drive, a cable or charger, a keyboard
+2. **Takes its keys, at once, if it can type.** A keystroke-injecting stick
+   types in its first seconds, while a person is still reading the first
+   screen, so there is no time to ask anything first. Anything that enumerates
+   as a keyboard has its input device opened exclusively
+   (`EVIOCGRAB`, no root needed) before it can type into this Cardputer, and
+   the typing screen opens by itself. See
+   [Letting it type](#letting-it-type).
+3. **Asks what it looks like**: a flash drive, a cable or charger, a keyboard
    or mouse, something else. A keyboard is only odd if you were handed a
-   flash drive, so the app has to know.
-3. **Grades it A to F**, answer first:
+   flash drive, so the app has to know. With a camera and a taught model it
+   can answer that itself, see [Looking at it](#looking-at-it).
+4. **Grades it A to F**, answer first:
 
    | Grade | Means |
    |---|---|
@@ -35,12 +46,13 @@ real USB stick**; see [What is not verified](#what-is-not-verified).
    | D | It is more than it looks (a "cable" with storage, a "charger" that is a network adapter, a description that does not add up). |
    | F | It can act by itself (a "drive" or "cable" that can type), or it changed after it was plugged in. |
 
-4. **Shows why**: the plug drawn with one block for each part inside it (the
+5. **Shows why**: the plug drawn with one block for each part inside it (the
    part with no business there is the one in colour), the findings heaviest
    first, the parts list, what it says about its maker, and what this check
    cannot see.
-5. **Keeps watching.** A stick that enumerates as a plain drive and comes back
-   seconds later as a drive and a keyboard gets an F that says so.
+6. **Keeps watching.** A stick that enumerates as a plain drive and comes back
+   seconds later as a drive and a keyboard gets an F that says so - and has
+   its keys taken the moment it becomes something that can type.
 
 **T** starts a demo with eight made-up devices, so all of this can be seen with
 nothing plugged in.
@@ -55,10 +67,11 @@ nothing plugged in.
   Cardputer's.
 
 And one thing about this version in particular: **it does not hold a device
-back.** Linux puts a USB device to use the moment it is plugged in, here as on
-any computer, and 0.1 only reads. Holding new devices unattached until they
-have been read needs root, and is the next piece of work (see
-[Roadmap](#roadmap)). Until then the name is ahead of the app.
+off the bus.** Linux puts a USB device to use the moment it is plugged in,
+here as on any computer. What 0.2 can do without root is take a keyboard's
+keys away from the rest of the system once the kernel has bound it, which is
+what the typing box rests on; stopping a device from being bound at all needs
+root and is still on the [roadmap](#roadmap).
 
 ## How it reads a device without root
 
@@ -74,6 +87,56 @@ anything that does not add up becomes a finding instead of being trusted. The
 device's name strings are stripped of control characters before they reach the
 screen.
 
+## Letting it type
+
+A keystroke-injecting stick is only dangerous because its keys reach whatever
+has the keyboard. Linux hands a USB keyboard's key presses to every reader of
+its `/dev/input/eventN`, and lets one reader take it exclusively with
+`EVIOCGRAB`. Neither needs root: it needs membership of the `input` group,
+which the Cardputer's own user has.
+
+So the app takes it. While a device is held, the system sees none of its keys,
+and what it types goes into a box on the screen and nowhere else. The screen
+shows, live: how many keys, how fast, the gap between them drawn as a strip
+(a hand draws a ragged line, a stick draws a comb), and what it has typed.
+
+When it stops, the screen turns into **what it did**: the payload read back as
+numbered steps in the order it took them, the host it reached for, and which
+system it was written for.
+
+> 1. Opened the Run box, where one line starts anything
+> 2. Started PowerShell with its window hidden, then fetched a script and ran
+>    it, reaching for cdn.example.invalid
+> 3. Made a scheduled task so it runs again
+
+That reading is pattern matching on the keystrokes, and the app says so: it is
+what the device typed, not proof of what a computer would have done with it.
+Typed at this Cardputer it did nothing at all, because the keys were held.
+
+The holding is on by default and the Limits page turns it off (**H**). It only
+ever holds input devices that belong to the USB port being read, so the
+Cardputer's own keyboard - which is on I2C and has no USB port - can never be
+among them.
+
+## Looking at it
+
+The one question the descriptors cannot answer is what the thing in your hand
+looks like, and the app has had to ask. With a camera it can look (**P**).
+
+The model is small and it is yours: it knows nothing until you hold your own
+gear in front of the camera and say what it is with the number keys. Until
+then it answers "cannot tell" and the app asks you, as before. A classifier
+trained on somebody else's pictures would be guessing at your desk and would
+sound just as confident either way.
+
+It reads sixteen numbers off a 160x120 frame - colour, how much of the frame
+the object fills, its shape, how busy its edges are - and keeps a running mean
+per kind in `~/.config/usb-quarantine/looks`, a few hundred bytes of plain
+text you can read. It names the nearest kind and how far ahead of the next one
+it is, and only acts on the answer when that margin is wide and it has seen
+the kind more than once. The frame is looked at and dropped; no picture is
+kept, and none leaves the device.
+
 ## Keys
 
 | Key | Does |
@@ -81,8 +144,13 @@ screen.
 | Tab | next page (Port, Attached, Limits) |
 | F / X (or the arrows) | up / down |
 | Enter | choose; in the demo, the next device |
-| 1 to 4 | answer "what does it look like?" directly |
+| 1 to 4 | answer "what does it look like?" directly; on the camera screen, teach it |
 | L | change that answer on a reading |
+| W | let it type (opens by itself for anything that can) |
+| Space | on the typing screen: what it did / what it typed |
+| P | look at it through the camera |
+| R | on the camera screen: another picture |
+| H | on the Limits page: hold a new keyboard's keys, on or off |
 | T | start the demo |
 | D | light / dark |
 | Esc | back; twice on the Port page closes the app |
@@ -135,10 +203,12 @@ Device package (arm64 Debian trixie, in Docker or Colima):
 
 ## What is not verified
 
-- Anything on a real Cardputer Zero: the screen, the keys, the launcher entry,
-  and what its `/sys/bus/usb/devices` looks like with the USB-SW slider on USB.
-  The "USB ports are off" page assumes an empty bus means the slider is on USB.
+- Anything of 0.2 on a real Cardputer Zero: the typing box against a real
+  keystroke-injecting stick, the camera screen on the real sensor, the screen
+  and the keys. 0.1 was installed and run there.
 - Any real USB device. Every device in the tests and the demo is made up.
+- The camera's reading of real objects. The model is tested on made-up frames,
+  and on real gear it starts out knowing nothing at all.
 - The vendor names are a short hand-kept table (see `app/src/core/usb_roles.cpp`),
   not the full USB ID list.
 
@@ -146,11 +216,12 @@ Device package (arm64 Debian trixie, in Docker or Colima):
 
 1. **Hold, then read.** With the owner's password, set the controller's
    `authorized_default` to 0 so a new device is described but not put to use,
-   and put it back on exit.
-2. **Let it type into a box.** Attach only a keyboard part while holding its
-   input exclusively, and show what it types.
-3. **Look at a drive without running anything**: mount read-only, list what is
+   and put it back on exit. The typing box holds a keyboard after the kernel
+   has bound it; this would hold it before.
+2. **Look at a drive without running anything**: mount read-only, list what is
    on it, flag autorun files and shortcuts.
+3. **Keep what it typed**, on the owner's say-so, so a stick can be read now
+   and its payload compared with the next one.
 
 ## Layout
 
@@ -158,6 +229,11 @@ Device package (arm64 Debian trixie, in Docker or Colima):
 app/src/core/      the engine: no LVGL, no I/O beyond sysfs, host-tested
   usb_desc.*       the descriptor reader
   usb_roles.*      class codes to plain words; the vendor table
+  keystrokes.*     key codes to what a person would read, and how fast
+  intents.*        what a run of typing was trying to do, step by step
+  hid_watch.*      finding a device's input nodes, and holding them
+  camera.*         one still from the camera, without stopping the app
+  look.*           sixteen numbers off a frame, and the model that learns them
   verdict.*        the grade, the findings, the ceilings
   usb_scan.*       the sysfs reader and the port tracker
   demo.*           the eight made-up devices

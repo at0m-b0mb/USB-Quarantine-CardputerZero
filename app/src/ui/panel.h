@@ -13,12 +13,17 @@
 
 #include "lvgl.h"
 
+#include "camera.h"
 #include "demo.h"
+#include "hid_watch.h"
+#include "look.h"
+#include "intents.h"
 #include "theme.h"
 #include "usb_scan.h"
 #include "verdict.h"
 
 #include <chrono>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -32,12 +37,14 @@ struct Options {
     bool dark = false;
     std::string sysfs_root;   // empty: the real one
     int demo_scene = 0;       // 1..n: start in that demo scene
+    bool auto_hold = true;    // hold a new keyboard's keys the moment it arrives
+    std::function<void(bool)> on_hold_changed;   // the app writes it to the settings file
 };
 
 class Panel {
 public:
     enum class Page { Port, Attached, Limits };
-    enum class Flow { None, Picker, Verdict };
+    enum class Flow { None, Picker, Verdict, Watch, Look };
 
     Panel(app::AssetManager& assets, Options opts);
     ~Panel() = default;
@@ -71,6 +78,19 @@ private:
     void take_subject(const core::usb::Attached& a);
     void refresh_verdict();
     void dismiss();
+    // The owner asks for these two, on the device, and nothing else starts them.
+    void begin_watch();
+    void end_watch();
+    void poll_watch();
+    bool can_watch() const;
+
+public:
+    // Whether a device that can type has its keys held as soon as it arrives.
+    // Saved with the theme; the Limits page turns it off.
+    static bool holds_by_default();
+    static void set_holds_by_default(bool on);
+
+private:
     void start_demo(int scene);
     void leave_demo();
     void toast(const std::string& text, int ms = 2400);
@@ -82,6 +102,14 @@ private:
     void draw_port(lv_obj_t* area);
     void draw_picker(lv_obj_t* area);
     void draw_verdict(lv_obj_t* col);
+    void draw_watch(lv_obj_t* area);
+    void draw_look(lv_obj_t* area);
+    void begin_look(bool by_hand);
+    void finish_look();
+    void teach_look(core::Looks what);
+    void draw_watch_live(lv_obj_t* page, int inner);
+    void draw_watch_read(lv_obj_t* area, int inner);
+    bool watch_settled() const;   // it has stopped typing, and there is something to read
     void draw_attached(lv_obj_t* area);
     void draw_limits(lv_obj_t* col);
     void draw_plug(lv_obj_t* parent, const std::vector<core::usb::Role>& roles, core::Looks looks, bool small);
@@ -140,6 +168,38 @@ private:
     std::vector<core::usb::Role> earlier_roles_;
     int pick_ = 0;
     std::string dismissed_;            // port and fingerprint of the reading last closed
+
+    // letting it type
+    core::hid::Watch watch_;
+    std::vector<core::hid::Node> watch_nodes_;
+    core::hid::Typing watch_typing_;          // kept after the watch is stopped
+    std::vector<core::hid::Intent> intents_;
+    bool watched_ = false;                    // a watch ran on this device
+    bool watch_held_ = false;
+    std::string watch_error_;
+    int64_t watch_began_ms_ = 0;
+    int watch_ms_ = 0;
+    std::size_t demo_keys_fed_ = 0;
+    int last_intent_count_ = 0;
+    std::vector<core::hid::Step> steps_;
+    core::hid::Aimed aimed_ = core::hid::Aimed::Unknown;
+    std::vector<std::string> hosts_;
+    int quiet_ms_ = 0;            // since the last key arrived
+    bool watch_raw_ = false;      // the owner asked to see the keys themselves
+    bool watch_auto_ = false;     // this watch opened on its own, not by a key press
+    uint64_t auto_watch_print_ = 0;   // the device this opened on its own for, once
+
+    // looking at it
+    core::cam::Shot shot_;
+    core::cam::Frame frame_;
+    core::look::Model model_;
+    core::look::Guess guess_;
+    bool have_frame_ = false;
+    bool look_by_hand_ = false;     // the owner asked for this picture
+    bool looked_ = false;           // a picture has been taken for this device
+    std::string look_error_;
+    std::vector<uint8_t> preview_;  // the frame, in the order LVGL wants it
+    lv_image_dsc_t preview_dsc_{};
 
     int cursor_ = 0;                   // Attached page
 

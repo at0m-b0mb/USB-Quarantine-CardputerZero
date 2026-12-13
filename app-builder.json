@@ -1,24 +1,24 @@
 {
   "app_name": "USB Quarantine",
   "package_name": "usb-quarantine",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "bin_name": "usb-quarantine",
   "description": "See what a USB device really is before a computer trusts it",
   "store": {
-    "summary": "Plug in an unknown USB stick or cable: see what it really is",
-    "description": "Plug a USB stick, a cable or a gadget someone handed you into the Cardputer Zero, say what it looks like, and USB Quarantine reads what it says it is: a drive, a keyboard, a network adapter, or several at once. A flash drive that is also a keyboard is the classic keystroke-injection stick; a cable that answers at all is not only a cable. Each reading gets a grade from A to F, the reasons in plain words, the parts inside, and what the check cannot see. It notices a device that changes after it is plugged in. It reads the device's own description, which a device can lie in, so it never calls anything safe. It runs without root, changes nothing on the system, and has a demo with eight made-up devices so it can be tried with nothing plugged in.",
+    "summary": "Plug in an unknown USB stick: see what it is, and what it tries to do",
+    "description": "Plug a USB stick, a cable or a gadget someone handed you into the Cardputer Zero and USB Quarantine reads what it says it is: a drive, a keyboard, a network adapter, or several at once. A flash drive that is also a keyboard is the classic keystroke-injection stick; a cable that answers at all is not only a cable.\n\nIf the thing can type, the app takes its keys the moment it is plugged in, before it can type anything into this Cardputer. What it types lands in a box on the screen and reaches nothing else. You see it live - how many keys, how fast, and the gaps between them drawn as a strip, because a hand is ragged and a machine is a comb - and when it stops, the app reads the payload back as the steps it took, in order, with the address it reached for and which system it was written for.\n\nThe camera can look at the thing in your hand and say what it appears to be. The model starts out knowing nothing and learns from your own gear: hold a drive up, press a key, and it has an example. Until you teach it, it says so and asks you instead.\n\nEvery reading gets a grade from A to F, the reasons in plain words, the parts inside the plug, and what the check cannot see. It notices a device that changes after it is plugged in, and takes its keys at that moment too. It runs without root, changes nothing on the system, keeps no picture and sends nothing anywhere, and has a demo with eight made-up devices so all of it can be tried with nothing plugged in.\n\nIt is a reading, not a clearance. A device writes its own description and can lie in it, so no screen in this app calls anything safe.",
     "categories": [
       "Security",
       "Hardware & IoT"
     ],
     "share_code": "USBQ",
     "screenshots": [
-      "screenshot/verdict-types-light.png",
-      "screenshot/picker-dark.png",
+      "screenshot/watch-typing-light.png",
+      "screenshot/watch-read-light.png",
+      "screenshot/verdict-typed-light.png",
+      "screenshot/look-taught-dark.png",
       "screenshot/verdict-changed-dark.png",
-      "screenshot/verdict-plain-light.png",
-      "screenshot/attached-light.png",
-      "screenshot/port-dark.png"
+      "screenshot/picker-dark.png"
     ],
     "icon": "app/assets/images/store-icon.png",
     "license": "MIT",
@@ -28,7 +28,7 @@
       "display_name": "at0m-b0mb"
     },
     "permissions": {
-      "camera": false,
+      "camera": true,
       "microphone": false,
       "imu": false,
       "network": false,

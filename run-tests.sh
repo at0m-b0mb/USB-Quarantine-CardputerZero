@@ -15,8 +15,10 @@ fail=0
 echo "=== engine, under sanitizers ==="
 SAN="$(mktemp -d "${TMPDIR:-/tmp}/usbq-san.XXXXXX")"
 trap 'rm -rf "$SAN"' EXIT
-CORE=(app/src/core/usb_desc.cpp app/src/core/usb_roles.cpp app/src/core/verdict.cpp app/src/core/usb_scan.cpp app/src/core/demo.cpp)
-for t in desc verdict scan; do
+CORE=(app/src/core/usb_desc.cpp app/src/core/usb_roles.cpp app/src/core/verdict.cpp app/src/core/usb_scan.cpp
+      app/src/core/demo.cpp app/src/core/keystrokes.cpp app/src/core/intents.cpp app/src/core/hid_watch.cpp
+      app/src/core/camera.cpp app/src/core/look.cpp)
+for t in desc verdict scan typing look; do
   if ! c++ -std=c++17 -Wall -Wextra -Wpedantic -Werror -g -O1 -fsanitize=address,undefined \
         -fno-sanitize-recover=undefined -Iapp/src/core -Iapp/tests "${CORE[@]}" "app/tests/test_$t.cpp" -o "$SAN/$t"; then
     echo "FAIL test_$t did not build"; fail=1; continue

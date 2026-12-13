@@ -13,6 +13,36 @@ way you said is the one in colour: amber when it is out of place, red when it
 can type. The same drawing is on the reading, in every row of the Attached
 list, and in the icon. It is made of the device's own data and nothing else.
 
+The plug is drawn as a plug: the metal shell with its tongue and four gold
+contacts, a neck, and the body that holds the blocks. The blocks sit inside
+the body, because a stick with a key block in it is the thing this app exists
+to show.
+
+## Two screens that are made of what happened
+
+The reading is made of what a device *says*. Two screens are made of what it
+*did*, and they are the ones worth looking at.
+
+**Letting it type** opens by itself when something that can type is plugged
+in. Live, it shows three figures (keys, keys a second, seconds), the gaps
+between keystrokes drawn as a strip of bars - a hand draws a ragged line, a
+stick draws a comb, and the bars go red below 25 ms - and the text itself in a
+bordered box that is the whole point: what it types lands there and nowhere
+else. A badge says HELD, and a line under it says so again in words, because
+that is the claim the screen is making.
+
+When the typing stops, the same screen turns into **what it did**: numbered
+steps in the order it took them, each with the line it typed underneath in
+mono, then the host it reached for. Space goes back to the keys themselves.
+A reader should be able to understand a payload without reading a transcript,
+and check it against the transcript if they want to.
+
+**Looking at it** is the picture, at the left, and what the app makes of it at
+the right: the kind, a bar for how far ahead that kind is of the next, and the
+plain reason ("from 4 pictures you showed it"). Along the bottom, the four
+keys that teach it. Untaught, the right-hand side says so and the bar is not
+drawn at all.
+
 ## Answer first
 
 A reading opens with the grade, a short name for the heaviest finding, and one
@@ -44,11 +74,21 @@ where it sits here, and what the check cannot see.
 - Two golds: brass carries small text, shine is for marks only.
 - `test_contrast` holds every pairing the screens use to WCAG AA in both themes.
 
+## Saying which it is doing
+
+The app does two different things and must never blur them: reading what a
+device claims, and watching what it does. So the header stops showing the page
+strip on those two screens and names them instead ("Letting it type",
+"Looking at it"), the typing screen carries a live dot while keys arrive, and
+the camera says "cannot tell" rather than naming a kind it is not sure of.
+
 ## Keys
 
 - The foot shows only the keys that do something now, drawn as keycaps, five
   at most.
-- F and X are up and down, as in the stock apps.
+- F and X are up and down, as in the stock apps. F, Z, X and C are the
+  arrows, so **no command may use those four letters** - the camera is P, for
+  picture, because C is the right arrow.
 - No key does anything that cannot be undone. The thing in the port may be
   typing.
 - A held key repeats only for moving through a list or a page.

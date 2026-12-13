@@ -6,6 +6,7 @@
 // number does not back up.
 #pragma once
 
+#include "keystrokes.h"
 #include "usb_scan.h"
 #include "verdict.h"
 
@@ -28,6 +29,16 @@ struct Scene {
 };
 
 const std::vector<Scene>& scenes();
+
+// What a demo device types once the watch is held open, and how long after it
+// starts. Null for the scenes whose device types nothing. The addresses in
+// them end in .invalid, which can never resolve: nothing here is a real
+// address and nothing is fetched.
+struct Script {
+    int begins_ms = 0;
+    std::vector<hid::Key> keys;
+};
+const Script* script_for(std::size_t scene);
 
 // What the port shows `elapsed_ms` into a scene: one device or none.
 std::vector<usb::Attached> at(const Scene& scene, int elapsed_ms);

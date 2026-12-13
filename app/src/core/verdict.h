@@ -7,6 +7,8 @@
 // odd in what it says", and every verdict carries what this check cannot see.
 #pragma once
 
+#include "intents.h"
+#include "keystrokes.h"
 #include "usb_desc.h"
 #include "usb_roles.h"
 
@@ -39,6 +41,14 @@ struct Subject {
     // Set when the same port showed something else moments earlier.
     bool changed = false;
     std::vector<usb::Role> earlier_roles;
+
+    // What it did when the owner let it type into the app (see hid_watch.h).
+    // `watched` means a watch ran at all; without one, none of this is said.
+    bool watched = false;
+    bool watch_held = false;      // its keys reached nothing else while it typed
+    int watch_seconds = 0;
+    const hid::Typing* typing = nullptr;
+    std::vector<hid::Intent> intents;
 };
 
 struct Verdict {
