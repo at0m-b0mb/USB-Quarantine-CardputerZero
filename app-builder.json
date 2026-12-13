@@ -1,0 +1,39 @@
+{
+  "app_name": "USB Quarantine",
+  "package_name": "usb-quarantine",
+  "version": "0.1.0",
+  "bin_name": "usb-quarantine",
+  "description": "See what a USB device really is before a computer trusts it",
+  "store": {
+    "summary": "Plug in an unknown USB stick or cable: see what it really is",
+    "description": "Plug a USB stick, a cable or a gadget someone handed you into the Cardputer Zero, say what it looks like, and USB Quarantine reads what it says it is: a drive, a keyboard, a network adapter, or several at once. A flash drive that is also a keyboard is the classic keystroke-injection stick; a cable that answers at all is not only a cable. Each reading gets a grade from A to F, the reasons in plain words, the parts inside, and what the check cannot see. It notices a device that changes after it is plugged in. It reads the device's own description, which a device can lie in, so it never calls anything safe. It runs without root, changes nothing on the system, and has a demo with eight made-up devices so it can be tried with nothing plugged in.",
+    "categories": [
+      "Security",
+      "Hardware & IoT"
+    ],
+    "share_code": "USBQ",
+    "screenshots": [
+      "screenshot/verdict-types-light.png",
+      "screenshot/picker-dark.png",
+      "screenshot/verdict-changed-dark.png",
+      "screenshot/verdict-plain-light.png",
+      "screenshot/attached-light.png",
+      "screenshot/port-dark.png"
+    ],
+    "icon": "app/assets/images/store-icon.png",
+    "license": "MIT",
+    "author": {
+      "github": "at0m-b0mb",
+      "display_name": "at0m-b0mb"
+    },
+    "permissions": {
+      "camera": false,
+      "microphone": false,
+      "imu": false,
+      "network": false,
+      "additional_hardware": true,
+      "background_service": false,
+      "external_display": false
+    }
+  }
+}

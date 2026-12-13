@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=@APP_DISPLAY_NAME@
+Exec=/usr/bin/usb-quarantine
+Icon=share/images/usb-quarantine_100.png
+Terminal=false
