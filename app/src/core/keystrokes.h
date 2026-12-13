@@ -18,6 +18,11 @@ struct Key {
     int64_t at_ms = 0;    // when it arrived, from the first key of this watch
     uint16_t code = 0;
     bool down = false;
+    // The kernel repeating one held key, not the device sending another.
+    // It reaches a computer like any other key, so it is typed out; it says
+    // nothing about how fast the device types, so it is kept out of the
+    // timing.
+    bool repeat = false;
 };
 
 // A chord is a key pressed while a modifier was held: GUI+r, CTRL+ALT+t.
@@ -30,7 +35,8 @@ enum Mod : uint8_t { kCtrl = 1, kShift = 2, kAlt = 4, kGui = 8 };
 
 // What a run of typing amounts to.
 struct Typing {
-    int keys = 0;              // key presses, modifiers not counted
+    int keys = 0;          // key presses, modifiers not counted
+    int repeats = 0;       // of those, how many were one key held down
     int64_t first_ms = 0;      // the first press, from the moment watching began
     int64_t last_ms = 0;
     int min_gap_ms = 0;        // between presses
@@ -57,7 +63,7 @@ public:
     void reset();
 
 private:
-    void record(uint16_t code, int64_t at_ms);
+    void record(uint16_t code, int64_t at_ms, bool repeat);
 
     Typing typing_;
     uint8_t held_ = 0;

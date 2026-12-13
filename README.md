@@ -18,8 +18,10 @@ is plugged in, so what it types lands in a box here and reaches nothing else,
 and the app reads the payload back as the steps it took. It can also look at
 the thing through the camera and say what it appears to be, once it has been
 shown your own gear. It runs in the desktop simulator and passes its tests
-there and in an arm64 Debian container; **0.2 has not yet been run on a
-Cardputer Zero**, see [What is not verified](#what-is-not-verified).
+there and in an arm64 Debian container, and **it has been run on a Cardputer
+Zero against a real keystroke-injecting stick**: 192 keys at 21 a second, every
+gap 16 ms, held, with the payload read back correctly as a Mac payload. See
+[What is not verified](#what-is-not-verified) for what that run did not cover.
 
 ## What it does
 
@@ -203,12 +205,14 @@ Device package (arm64 Debian trixie, in Docker or Colima):
 
 ## What is not verified
 
-- Anything of 0.2 on a real Cardputer Zero: the typing box against a real
-  keystroke-injecting stick, the camera screen on the real sensor, the screen
-  and the keys. 0.1 was installed and run there.
-- Any real USB device. Every device in the tests and the demo is made up.
-- The camera's reading of real objects. The model is tested on made-up frames,
-  and on real gear it starts out knowing nothing at all.
+- The camera screen on the real sensor. The capture itself is proven on the
+  device - a 160x120 frame, as an ordinary user - but the model has never been
+  taught real gear, and on real gear it starts out knowing nothing at all.
+- Most USB devices. One real keystroke-injecting stick has been read, held and
+  decoded on the device; every other device in the tests and the demo is made
+  up.
+- Anything a device does after the app gives its keys back. Pressing Esc hands
+  them over.
 - The vendor names are a short hand-kept table (see `app/src/core/usb_roles.cpp`),
   not the full USB ID list.
 

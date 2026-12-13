@@ -131,6 +131,43 @@ int main() {
         type_into(d, "abc", at, 5, 0);
         CHECK(!d.typing().machine_regular);
     }
+    {   // A HELD KEY IS NOT A MACHINE TYPING. The kernel repeats a key that
+        // is held down, as evenly as a clock and as fast as it is configured
+        // to. Those repeats reach a computer, so they are typed out and
+        // counted - but they are one key held by a hand, and must not pass
+        // for a device typing faster than a hand can.
+        Decoder d;
+        int64_t at = 0;
+        uint16_t code = 0;
+        bool shift = false;
+        CHECK(code_for_char('a', &code, &shift));
+        d.feed({at, code, true, false});          // the press
+        for (int i = 0; i < 40; ++i) {            // and the kernel's repeats
+            at += 10;
+            d.feed({at, code, true, true});
+        }
+        at += 10;
+        d.feed({at, code, false, false});
+        CHECK(d.typing().keys == 41);
+        CHECK(d.typing().repeats == 40);
+        CHECK(!d.typing().machine_regular);       // fails before the fix
+        CHECK(d.typing().text.size() == 41);      // every one still shown
+    }
+    {   // the same keys, each one really sent by the device, IS a machine
+        Decoder d;
+        int64_t at = 0;
+        uint16_t code = 0;
+        bool shift = false;
+        CHECK(code_for_char('a', &code, &shift));
+        for (int i = 0; i < 41; ++i) {
+            d.feed({at, code, true, false});
+            d.feed({at, code, false, false});
+            at += 10;
+        }
+        CHECK(d.typing().keys == 41);
+        CHECK(d.typing().repeats == 0);
+        CHECK(d.typing().machine_regular);
+    }
 
     // --- what it is trying to do
     {

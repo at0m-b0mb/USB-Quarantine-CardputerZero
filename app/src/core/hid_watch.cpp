@@ -243,7 +243,7 @@ int Watch::poll(int64_t now_ms) {
                 }
                 // A kernel without usable times still gets an ordered stream.
                 at = at >= first_event_ms_ ? at - first_event_ms_ : now_ms;
-                decoder_.feed({at, e.code, e.value != 0});
+                decoder_.feed({at, e.code, e.value != 0, e.value == 2});
             }
             seen += count;
             if (count < 64) {

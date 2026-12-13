@@ -1,7 +1,7 @@
 {
   "app_name": "USB Quarantine",
   "package_name": "usb-quarantine",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "bin_name": "usb-quarantine",
   "description": "See what a USB device really is before a computer trusts it",
   "store": {

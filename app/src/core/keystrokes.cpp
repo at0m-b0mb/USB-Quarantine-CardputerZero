@@ -142,11 +142,14 @@ void Decoder::reset() {
     line_.clear();
 }
 
-void Decoder::record(uint16_t code, int64_t at_ms) {
+void Decoder::record(uint16_t code, int64_t at_ms, bool repeat) {
     if (!have_first_) {
         have_first_ = true;
         typing_.first_ms = at_ms;
-    } else {
+    } else if (!repeat) {
+        // A repeat is the kernel's doing, and timing it would let a held key
+        // pass for a machine typing. The character still goes in; the gap
+        // does not.
         const int gap = static_cast<int>(at_ms - last_press_ms_);
         if (gap >= 0 && gaps_.size() < 20000) {
             gaps_.push_back(gap);
@@ -158,9 +161,14 @@ void Decoder::record(uint16_t code, int64_t at_ms) {
             }
         }
     }
-    last_press_ms_ = at_ms;
+    if (!repeat) {
+        last_press_ms_ = at_ms;
+    }
     typing_.last_ms = at_ms;
     ++typing_.keys;
+    if (repeat) {
+        ++typing_.repeats;
+    }
 
     const uint8_t mods = held_;
     const bool shift = (mods & kShift) != 0;
@@ -219,7 +227,7 @@ void Decoder::feed(const Key& k) {
         return;
     }
     if (k.down) {
-        record(k.code, k.at_ms);
+        record(k.code, k.at_ms, k.repeat);
     }
 }
 
