@@ -22,6 +22,7 @@
     ],
     "icon": "app/assets/images/store-icon.png",
     "license": "MIT",
+    "source_repo": "https://github.com/at0m-b0mb/USB-Quarantine-CardputerZero",
     "author": {
       "github": "at0m-b0mb",
       "display_name": "at0m-b0mb"
